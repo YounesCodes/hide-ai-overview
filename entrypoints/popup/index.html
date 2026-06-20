@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hide AI Overview</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="popup">
+    <div class="icon-row">
+      <span class="name">Hide AI Overview</span>
+    </div>
+
+    <div class="status-section" id="statusSection">
+      <div class="status-icon" id="statusIcon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+          <path d="M9 12a3 3 0 0 1 3-3"/>
+        </svg>
+      </div>
+      <div class="status-badge" id="statusBadge">Hidden</div>
+      <div class="status-label" id="statusLabel">AI Overview removed from search results</div>
+    </div>
+
+    <p class="desc">
+      Removes Google's AI Overview box from search results.
+    </p>
+
+    <div class="toggle-row">
+      <span class="toggle-label">Hide AI Overview</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <script type="module">
+    const toggle = document.getElementById('toggle');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusLabel = document.getElementById('statusLabel');
+    const statusSection = document.getElementById('statusSection');
+
+    const stored = await browser.storage.local.get('aiOverviewBlocked');
+    const blocked = stored.aiOverviewBlocked ?? true;
+    toggle.checked = blocked;
+    applyState(blocked);
+
+    toggle.addEventListener('change', async () => {
+      const newBlocked = toggle.checked;
+      await browser.storage.local.set({ aiOverviewBlocked: newBlocked });
+      applyState(newBlocked);
+
+      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id) {
+        try {
+          await browser.tabs.sendMessage(tab.id, {
+            type: 'TOGGLE_AI_OVERVIEW',
+            blocked: newBlocked,
+          });
+        } catch {
+          // not on a Google page — storage picks it up on next load
+        }
+      }
+    });
+
+    function applyState(blocked) {
+      if (blocked) {
+        statusBadge.textContent = 'Hidden';
+        statusLabel.textContent = 'AI Overview removed from search results';
+        statusSection.className = 'status-section status-active';
+      } else {
+        statusBadge.textContent = 'Visible';
+        statusLabel.textContent = 'AI Overview can appear';
+        statusSection.className = 'status-section status-inactive';
+      }
+    }
+  </script>
+</body>
+</html>
